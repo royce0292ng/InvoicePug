@@ -1,0 +1,106 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model WorkshopSettings {
+  id                String   @id @default("default")
+  businessName      String   @default("My Workshop")
+  abn               String   @default("")
+  address           String   @default("")
+  phone             String   @default("")
+  email             String   @default("")
+  defaultHourlyRate Int      @default(8500)
+  bankBsb           String   @default("")
+  bankAccount       String   @default("")
+  bankName          String   @default("")
+  paymentTermsDays  Int      @default(14)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model Customer {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @default("")
+  phone         String    @default("")
+  address       String    @default("")
+  notes         String    @default("")
+  xeroContactId String?
+  myobUid       String?
+  vehicles      Vehicle[]
+  invoices      Invoice[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Vehicle {
+  id           String    @id @default(cuid())
+  customerId   String
+  customer     Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  make         String
+  model        String
+  year         Int?
+  vin          String    @default("")
+  registration String    @default("")
+  odometer     Int?
+  colour       String    @default("")
+  invoices     Invoice[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Invoice {
+  id                String        @id @default(cuid())
+  invoiceNumber     String        @unique
+  customerId        String
+  customer          Customer      @relation(fields: [customerId], references: [id])
+  vehicleId         String
+  vehicle           Vehicle       @relation(fields: [vehicleId], references: [id])
+  status            String        @default("draft")
+  issueDate         DateTime      @default(now())
+  dueDate           DateTime
+  notes             String        @default("")
+  odometerAtService Int?
+  subtotalCents     Int           @default(0)
+  gstCents          Int           @default(0)
+  totalCents        Int           @default(0)
+  syncStatus        String        @default("none")
+  externalId        String?
+  items             InvoiceItem[]
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+}
+
+model InvoiceItem {
+  id             String  @id @default(cuid())
+  invoiceId      String
+  invoice        Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  type           String
+  description    String
+  partNumber     String  @default("")
+  quantity       Float   @default(1)
+  unitPriceCents Int
+  totalCents     Int
+  sortOrder      Int     @default(0)
+}
+
+model AccountingConnection {
+  id           String   @id @default(cuid())
+  provider     String   @unique
+  accessToken  String
+  refreshToken String
+  tenantId     String   @default("")
+  tokenExpiry  DateTime
+  connected    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
